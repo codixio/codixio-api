@@ -17,11 +17,11 @@ Validates XRechnung, ZUGFeRD and Factur-X invoices with the official KoSIT valid
 
 ### Tariff classification
 
-Suggests the EU tariff code (CN code and TARIC) for a product description, with reasoning, alternatives and applicable import measures. The reasoning is produced with a language model; the result is a suggestion, not a binding tariff information, and not legal or tax advice. Descriptions are accepted in any language, but confidence "high" is only assigned to descriptions in German.
+Suggests the EU tariff code (CN code and TARIC) for a product description, with reasoning, alternatives and applicable import measures. The reasoning is produced with a language model; the result is a suggestion, not a binding tariff information, and not legal or tax advice. Descriptions are accepted in any language, but confidence "high" is only assigned to descriptions in German. Answers are written by AI models from Mistral AI (Mistral AI SAS, Paris, France), processed through Mistral's EU endpoint in data centers in EU and EFTA countries. Only product data is sent; customer content is not used for training.
 
 ### Listing localization
 
-Localizes marketplace listings (title, bullet points, description and search terms) for a target marketplace and language. The listing texts are produced with a language model. The service aligns every listing with the publicly documented rules of the target marketplace, such as title length, and automatically checks the result against them before output. Each response states which rules were applied, with source and date. We do not guarantee acceptance by the marketplace; please review before publishing.
+Localizes marketplace listings (title, bullet points, description and search terms) for a target marketplace and language. The listing texts are produced with a language model. Answers are written by AI models from Mistral AI (Mistral AI SAS, Paris, France), processed through Mistral's EU endpoint in data centers in EU and EFTA countries. Only product data is sent; customer content is not used for training. The service aligns every listing with the publicly documented rules of the target marketplace, such as title length, and automatically checks the result against them before output. Each response states which rules were applied, with source and date. We do not guarantee acceptance by the marketplace; please review before publishing.
 
 ## MCP endpoints
 
@@ -149,7 +149,7 @@ Registry entry: https://registry.modelcontextprotocol.io/v0/servers/io.github.co
 
 ## Deutsch
 
-Die Codixio API bietet E-Rechnung (Prüfung mit dem offiziellen KoSIT-Validator und der XRechnung-Konfiguration, Erstellung und Darstellung), Zolltarif-Vorschläge (KN und TARIC) und Listing-Lokalisierung für Marktplätze, als REST-API und als Remote-MCP-Server unter `https://api.codixio.com/mcp`. Listing-Texte und Zolltarif-Begründungen entstehen mit einem Sprachmodell. Der Zolltarif-Vorschlag ist keine verbindliche Zolltarifauskunft und keine Rechts- oder Steuerberatung; hohe Sicherheit gibt es nur bei deutschen Beschreibungen. Deutsche Dokumentation: https://api.codixio.com/de/doku
+Die Codixio API bietet E-Rechnung (Prüfung mit dem offiziellen KoSIT-Validator und der XRechnung-Konfiguration, Erstellung und Darstellung), Zolltarif-Vorschläge (KN und TARIC) und Listing-Lokalisierung für Marktplätze, als REST-API und als Remote-MCP-Server unter `https://api.codixio.com/mcp`. Listing-Texte und Zolltarif-Begründungen entstehen mit einem Sprachmodell. Die Antworten schreiben KI-Modelle von Mistral AI (Mistral AI SAS, Paris, Frankreich), verarbeitet über den EU-Endpunkt von Mistral in Rechenzentren in Ländern der EU und der EFTA. Übermittelt werden nur Produktdaten; Kundeninhalte werden nicht zum Training verwendet. Der Zolltarif-Vorschlag ist keine verbindliche Zolltarifauskunft und keine Rechts- oder Steuerberatung; hohe Sicherheit gibt es nur bei deutschen Beschreibungen. Deutsche Dokumentation: https://api.codixio.com/de/doku
 
 ---
 
