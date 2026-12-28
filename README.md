@@ -15,6 +15,34 @@ This repository holds the public integration notes and directory metadata. It co
 
 Validates XRechnung, ZUGFeRD and Factur-X invoices with the official KoSIT validator and the XRechnung configuration, and returns the validation report. It also creates XRechnung (CII or UBL) and ZUGFeRD invoices from invoice data and renders invoices as readable HTML or PDF.
 
+Fully compatible with EN 16931-1:2017+A1:2019 of November 2019, XRechnung 3.0.2 of 20 June 2024 and ZUGFeRD 2.6 / Factur-X 1.10 of 8 December 2026 (valid from 4 January 2027) in all six profiles when checking and creating e-invoices; when creating, all 164 fields of EN 16931, verified with the official KoSIT test suite. MINIMUM and BASIC WL are no e-invoice in Germany. Details and proof: https://api.codixio.com/en/standards
+
+| Format | Parameter for `create` | Check | Create |
+| --- | --- | --- | --- |
+| XRechnung 3.0.2, CII | `syntax=cii` | yes | yes |
+| XRechnung 3.0.2, UBL | `syntax=ubl` | yes | yes |
+| XRechnung extension (sub lines, third party payments) | `syntax=ubl` | yes, with the KoSIT validator | UBL only; with `syntax=cii` the service answers `400 extension_ubl_only` |
+| ZUGFeRD MINIMUM | `syntax=zugferd&profile=minimum` | yes, with the notice "no e-invoice in Germany" | yes, with the notice "no e-invoice in Germany" |
+| ZUGFeRD BASIC WL | `syntax=zugferd&profile=basicwl` | yes, with the notice "no e-invoice in Germany" | yes, with the notice "no e-invoice in Germany" |
+| ZUGFeRD BASIC | `syntax=zugferd&profile=basic` | yes | yes |
+| ZUGFeRD EN 16931 | `syntax=zugferd&profile=en16931` (default) | yes | yes |
+| ZUGFeRD EXTENDED | `syntax=zugferd&profile=extended` | yes | yes, all fields of ZUGFeRD EXTENDED |
+| ZUGFeRD XRECHNUNG | `syntax=zugferd&profile=xrechnung` | yes | yes, an XRechnung embedded in the PDF |
+
+ZUGFeRD carries no XRechnung extension (`400 extension_not_in_zugferd`); sub lines exist there only in the profile EXTENDED. Field lists: [EN 16931](https://api.codixio.com/en/standards/en16931-fields) and [ZUGFeRD EXTENDED](https://api.codixio.com/en/standards/zugferd-extended-fields).
+
+Code lists 18.0: ZUGFeRD accepts the new codes and flags them with the warning `codelists_18_only`; for the XRechnung the official KoSIT configuration is authoritative, so the service refuses codes it does not know yet with `400 code_not_yet_in_configuration` and charges nothing ([documentation](https://api.codixio.com/en/docs#codelists)).
+
+What the service does not support:
+
+- Sub lines and third party payments of the XRechnung extension in CII; they are possible in UBL only. ZUGFeRD carries sub lines only in the profile EXTENDED and no third party payments.
+- XRechnung 4.0: so far only a preliminary version exists. The service supports the edition in force.
+- Sending: the service checks and creates invoices but does not send them, also not via Peppol.
+- CII in edition D16B has room for only one reference to a preceding invoice; several references are possible in UBL only.
+- A ZUGFeRD PDF with Thai, Khmer, Bengali and some further scripts is refused with a message. XRechnung XML is not affected.
+
+If the connection breaks before the answer arrives, repeat the call with the same `Idempotency-Key` header (MCP argument `idempotency_key`): the same request is not charged again within 24 hours ([safe retries](https://api.codixio.com/en/docs#retry)).
+
 ### Tariff classification
 
 Suggests the EU tariff code (CN code and TARIC) for a product description, with reasoning, alternatives and applicable import measures. The reasoning is produced with a language model; the result is a suggestion, not a binding tariff information, and not legal or tax advice. Descriptions are accepted in any language, but confidence "high" is only assigned to descriptions in German.
@@ -29,12 +57,12 @@ The MCP server uses Streamable HTTP and signs in with the Codixio API account vi
 
 | Endpoint | Tools |
 | --- | --- |
-| `https://api.codixio.com/mcp` | all tools: `localize_listing`, `suggest_tariff_code`, `get_job_result`, `validate_einvoice`, `create_einvoice`, `get_balance_and_quota` |
-| `https://api.codixio.com/mcp/einvoice` | `validate_einvoice`, `create_einvoice`, `get_balance_and_quota` |
+| `https://api.codixio.com/mcp` | all tools: `localize_listing`, `suggest_tariff_code`, `get_job_result`, `validate_einvoice`, `create_einvoice`, `get_einvoice_fields`, `get_balance_and_quota` |
+| `https://api.codixio.com/mcp/einvoice` | `validate_einvoice`, `create_einvoice`, `get_einvoice_fields`, `get_balance_and_quota` |
 | `https://api.codixio.com/mcp/tariff` | `suggest_tariff_code`, `get_job_result`, `get_balance_and_quota` |
 | `https://api.codixio.com/mcp/listing` | `localize_listing`, `get_job_result`, `get_balance_and_quota` |
 
-The current tool list per endpoint is published in [llms.txt](https://api.codixio.com/llms.txt). The examples below use the endpoint with all tools; replace the URL with a service endpoint to expose only that service.
+`get_einvoice_fields` is free and lists the fields per ZUGFeRD profile and group with path, type, required flag and description, including the EXTENDED fields that `create_einvoice` accepts outside its input schema. The current tool list per endpoint is published in [llms.txt](https://api.codixio.com/llms.txt). The examples below use the endpoint with all tools; replace the URL with a service endpoint to expose only that service.
 
 ## Connect
 
@@ -114,7 +142,16 @@ curl https://api.codixio.com/v1/einvoice/validate \
   -H "Authorization: Bearer $CODIXIO_API_KEY" \
   -H "Content-Type: application/xml" \
   --data-binary @invoice.xml
+
+# Create a ZUGFeRD PDF in the profile EXTENDED from invoice data (JSON)
+curl -X POST "https://api.codixio.com/v1/einvoice/create?syntax=zugferd&profile=extended" \
+  -H "Authorization: Bearer $CODIXIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  --data-binary @invoice.json -o invoice.pdf
 ```
+
+A complete `invoice.json` for the profile EXTENDED is in the documentation: [ZUGFeRD EXTENDED example](https://api.codixio.com/en/docs#example-zugferd-extended). Every field is described in the schema `EInvoiceCreateRequest` of the OpenAPI file.
 
 Listing localization and tariff classification work asynchronously: `POST /v1/{listing|tariff}/jobs` answers `202` with a job ID, `GET /v1/{listing|tariff}/jobs/{id}` returns status and result. The e-invoice service answers synchronously. The full interface is described in the [OpenAPI file](https://api.codixio.com/openapi/v1.json).
 
@@ -150,6 +187,10 @@ Registry entry: https://registry.modelcontextprotocol.io/v0/servers/io.github.co
 ## Deutsch
 
 Die Codixio API bietet E-Rechnung (Prüfung mit dem offiziellen KoSIT-Validator und der XRechnung-Konfiguration, Erstellung und Darstellung), Zolltarif-Vorschläge (KN und TARIC) und Listing-Lokalisierung für Marktplätze, als REST-API und als Remote-MCP-Server unter `https://api.codixio.com/mcp`. Listing-Texte und Zolltarif-Begründungen entstehen mit einem Sprachmodell. Der Zolltarif-Vorschlag ist keine verbindliche Zolltarifauskunft und keine Rechts- oder Steuerberatung; hohe Sicherheit gibt es nur bei deutschen Beschreibungen. Deutsche Dokumentation: https://api.codixio.com/de/doku
+
+E-Rechnung: voll kompatibel mit EN 16931-1:2017+A1:2019 vom November 2019, XRechnung 3.0.2 vom 20. Juni 2024 und ZUGFeRD 2.6 / Factur-X 1.10 vom 8. Dezember 2026 (gültig ab 4. Januar 2027) in allen sechs Profilen beim Prüfen und Erzeugen von E-Rechnungen; beim Erzeugen alle 164 Felder der EN 16931, geprüft mit der offiziellen KoSIT-Testsuite. MINIMUM und BASIC WL sind in Deutschland keine E-Rechnung. Details und Nachweis: https://api.codixio.com/de/standards
+
+Sub-Positionen und Drittzahlungen der XRechnung-Extension gibt es nur in UBL, in ZUGFeRD Sub-Positionen nur im Profil EXTENDED. Codelisten 18.0: ZUGFeRD nimmt die neuen Codes mit der Warnung `codelists_18_only` an; für die XRechnung ist die offizielle KoSIT-Konfiguration maßgeblich, noch unbekannte Codes lehnt der Dienst mit `400 code_not_yet_in_configuration` ab und berechnet nichts. Nicht unterstützt: XRechnung 4.0 (bisher nur Vorabversion) und der Versand, auch nicht über Peppol. Eine Wiederholung nach Verbindungsabbruch mit demselben `Idempotency-Key` wird 24 Stunden lang nicht erneut berechnet.
 
 ---
 
